@@ -84,7 +84,11 @@ Run on the exact build being released, with a fresh save unless noted.
     prompt still lines up with the game's own.
 12. **Turning the mod off** in its options, then on again: no errors in the log,
     and the charm behaves as vanilla Steady Body while it's off.
-13. **Quiet log.** With Detailed logging off, a few minutes of play adds almost
+13. **Nail art charge through a launch.** Hold a full nail art charge, then get
+    launched sideways (a Fungal Wastes mushroom, or a sideways strike). The
+    charged ring stays up with no repeated flash or sound, and the art fires on
+    release.
+14. **Quiet log.** With Detailed logging off, a few minutes of play adds almost
     nothing to `ModLog.txt`.
 
 <details>
@@ -92,18 +96,18 @@ Run on the exact build being released, with a fresh save unless noted.
 
 With Unsteady Body (Unsteady side up) **and Heavy Blow** both equipped:
 
-14. A low Geiger-counter crackle plays, and a green glow sits at the Knight's
+15. A low Geiger-counter crackle plays, and a green glow sits at the Knight's
     nail, flickering with each click. It follows them through turning, wall
     clinging, lying down and the Challenge pose (moving to the drawn nail once
     it's out). It hides with them in cutscenes. With `Sounds` off in the
     settings file, the glow still flickers, silently.
-15. A nail strike on an enemy sets off an explosion (larger than a jelly's),
+16. A nail strike on an enemy sets off an explosion (larger than a jelly's),
     launching them along the true angle away from the enemy. Terrain strikes
     stay four-directional. A grounded upslash doesn't explode.
-16. The explosion costs them a mask (two when overcharmed) without stopping their
+17. The explosion costs them a mask (two when overcharmed) without stopping their
     flight, with the game's damage flash and muffled sound; the Geiger clicks
     muffle too. A blast that would kill them does kill them normally.
-17. Nearby enemies take nail damage and are pushed back harder at higher Launch
+18. Nearby enemies take nail damage and are pushed back harder at higher Launch
     Strength settings.
 
 </details>
@@ -111,7 +115,7 @@ With Unsteady Body (Unsteady side up) **and Heavy Blow** both equipped:
 ## Releasing
 
 1. Set the version in both `UnsteadyBodyMod.cs` (`GetVersion`) and
-   `UnsteadyBody.csproj`, as four numbers (`0.1.0.0`).
+   `UnsteadyBody.csproj`, as four numbers (`0.1.1.0`).
 2. Run the high-risk checks above on that build (and the spoiler checks if
    that code changed).
 3. Create a GitHub release tagged `vX.Y` with `UnsteadyBody.dll` zipped as
