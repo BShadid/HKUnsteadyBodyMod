@@ -66,7 +66,7 @@ namespace UnsteadyBody
         {
             HeroController hero = HeroController.instance;
             _wasLaunching = hero != null && hero.gameObject == gameObject && Launch.Active
-                && (hero.cState.recoilingLeft || hero.cState.recoilingRight || Glide.Active || AngledLaunch.Active
+                && (hero.cState.recoilingLeft || hero.cState.recoilingRight || Glide.Active || AngledLaunch.Active || CastDrift.Active
                     || (hero.cState.bouncing && UnsteadyBodyMod.Settings.PogoLaunch));
         }
 

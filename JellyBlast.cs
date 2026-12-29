@@ -48,12 +48,6 @@ namespace UnsteadyBody
             On.HeroController.TakeDamage += OnHeroTakeDamage;
         }
 
-        internal static void Unhook()
-        {
-            On.HealthManager.Hit -= OnHit;
-            On.HeroController.TakeDamage -= OnHeroTakeDamage;
-        }
-
         // ---------- The game's own blast damage is blocked ----------
         // The game's damage would cancel the Knight's launch, so any hit on them that
         // comes from a blast, or from an explosion effect in the moments after one

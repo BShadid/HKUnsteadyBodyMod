@@ -46,13 +46,6 @@ namespace UnsteadyBody
             On.HeroController.FinishedEnteringScene += OnFinishedEnteringScene;
         }
 
-        internal static void Unhook()
-        {
-            On.HeroController.LeaveScene -= OnLeaveScene;
-            On.HeroController.FinishedEnteringScene -= OnFinishedEnteringScene;
-            _kind = Kind.None;
-        }
-
         private static void OnLeaveScene(On.HeroController.orig_LeaveScene orig, HeroController self, GatePosition? gate)
         {
             Record(self, gate);

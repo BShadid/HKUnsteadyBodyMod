@@ -20,8 +20,8 @@ namespace UnsteadyBody
     /// long time looked like riding a lift, then stopping abruptly at the top, so
     /// instead the launch starts fast and slows smoothly to a stop at its peak, like
     /// a thrown object, then falls normally. (Glide shapes the speed each step,
-    /// using the game's own bounce timer, so ceilings, damage and dashes still cut
-    /// it short the usual way.)
+    /// using the game's own bounce timer, so ceilings and damage still cut it
+    /// short the usual way.)
     /// </summary>
     internal static class Launch
     {
@@ -40,7 +40,7 @@ namespace UnsteadyBody
         // with a slower start. The height is the same either way.
         private const float PogoRiseGravity = 0.5f;
 
-        // "Speed limit" menu option. Faster settings multiply the speed and divide
+        // "Speed Limit" menu option. Faster settings multiply the speed and divide
         // the duration by the same amount, so they travel the same distance in less
         // time. Above 1x they can pass through thin walls and platforms.
         internal static readonly string[] SpeedLimitNames = { "On", "Off: 2x faster", "Off: 4x faster" };
@@ -71,8 +71,14 @@ namespace UnsteadyBody
             int s = Mathf.Clamp(UnsteadyBodyMod.Settings.Strength, 0, StrengthNames.Length - 1);
             float boost = SpeedBoost[Mathf.Clamp(UnsteadyBodyMod.Settings.SpeedLimit, 0, SpeedBoost.Length - 1)];
 
-            hero.RECOIL_HOR_VELOCITY = _recoilVelocity * (worn ? SideSpeed[s] * boost : 1f);
-            hero.RECOIL_HOR_STEPS = _recoilSteps * (worn ? SideTime[s] / boost : 1f);
+            // Not in the middle of a sideways launch: a dash against it may have slowed it
+            // (DashSum), and another strike or a pogo shouldn't bring the full speed back.
+            bool midLaunch = worn && (hero.cState.recoilingLeft || hero.cState.recoilingRight);
+            if (!midLaunch)
+            {
+                hero.RECOIL_HOR_VELOCITY = _recoilVelocity * (worn ? SideSpeed[s] * boost : 1f);
+                hero.RECOIL_HOR_STEPS = _recoilSteps * (worn ? SideTime[s] / boost : 1f);
+            }
             if (pogo)
             {
                 // Height the preset reaches, then the start speed and rise time that
@@ -115,7 +121,7 @@ namespace UnsteadyBody
         /// <summary>
         /// How much harder an enemy is pushed when struck with Unsteady Body and Heavy
         /// Blow both equipped: the square root of the Knight's own speed multiplier, so it
-        /// rises with Launch strength and the speed limit, but much more gently.
+        /// rises with Horsepower and the Speed Limit, but much more gently.
         /// </summary>
         internal static float EnemyPushFactor()
         {
@@ -131,18 +137,6 @@ namespace UnsteadyBody
             {
                 body.velocity = new Vector2(body.velocity.x, -SlamSpeed);
             }
-        }
-
-        internal static void RestoreVanilla()
-        {
-            if (_hero != null)
-            {
-                _hero.RECOIL_HOR_VELOCITY = _recoilVelocity;
-                _hero.RECOIL_HOR_STEPS = _recoilSteps;
-                _hero.BOUNCE_VELOCITY = _bounceVelocity;
-                _hero.BOUNCE_TIME = _bounceTime;
-            }
-            _hero = null;
         }
 
         private static void Capture(HeroController hero)

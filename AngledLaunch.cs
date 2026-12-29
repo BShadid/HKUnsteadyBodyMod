@@ -33,6 +33,29 @@ namespace UnsteadyBody
 
         internal static bool Active => _active;
 
+        internal static float StepsLeft => _active ? _stepsLeft : 0f;
+
+        /// <summary>The launch's speed right now; zero when there isn't one. Setting it keeps the time left.</summary>
+        internal static Vector2 Velocity
+        {
+            get => _active ? _direction * _speed : Vector2.zero;
+            set
+            {
+                _speed = value.magnitude;
+                if (_speed < 0.01f) _active = false;
+                else _direction = value / _speed;
+            }
+        }
+
+        /// <summary>Picks a launch back up after a spell or nail art.</summary>
+        internal static void Resume(Vector2 velocity, float stepsLeft)
+        {
+            _active = true;
+            Velocity = velocity;
+            _stepsLeft = stepsLeft;
+            _startTime = -100f;
+        }
+
         /// <summary>True just after a launch starts, while the game's own push for the same strike might still arrive.</summary>
         internal static bool IgnoringOwnPush => _active && Time.time - _startTime < IgnoreOwnPushSeconds;
 
@@ -57,6 +80,7 @@ namespace UnsteadyBody
             s.bouncing = false;
             Glide.Stop();
 
+            BrakeLog.LaunchStarted();
             _active = true;
             _startTime = Time.time;
             LaunchSounds.Launch(hero);
@@ -70,7 +94,7 @@ namespace UnsteadyBody
             if (!_active) return;
 
             HeroControllerStates s = hero.cState;
-            if (!Launch.Active || s.dashing || s.backDashing || s.superDashing || s.recoiling
+            if (!Launch.Active || s.backDashing || s.superDashing || s.recoiling
                 || s.transitioning || s.hazardRespawning || hero.controlReqlinquished)
             {
                 _active = false;
@@ -85,7 +109,8 @@ namespace UnsteadyBody
             s.recoilingRight = false;
             s.bouncing = false;
 
-            body.velocity = _direction * _speed;
+            // During a dash, DashSum adds the two together instead.
+            if (!s.dashing) body.velocity = _direction * _speed;
 
             _stepsLeft -= 1f;
             if (_stepsLeft > 0f) return;
@@ -93,7 +118,7 @@ namespace UnsteadyBody
             // Run out: coast sideways, keep a capped amount of upward speed.
             _active = false;
             Vector2 v = _direction * _speed;
-            body.velocity = new Vector2(v.x, Mathf.Min(v.y, MaxUpwardCarry));
+            if (!s.dashing) body.velocity = new Vector2(v.x, Mathf.Min(v.y, MaxUpwardCarry));
             if (!s.onGround) Glide.Coast(Mathf.Abs(v.x), v.x >= 0f ? 1 : -1);
         }
 

@@ -30,7 +30,8 @@ namespace UnsteadyBody
         // The mod's options menu stays in English on purpose, like the Modding API's own
         // menus around it: the API builds it once at startup in its own font, which
         // can't show Chinese, Japanese or Korean. Its translations are kept below
-        // in case that changes.
+        // in case that changes; they still use the option names from before v0.2.0,
+        // when the English ones became car parts.
         internal static string Menu(string id) => Table["EN"].TryGetValue(id, out string text) ? text : id;
         internal static string[] OffOn => new[] { Menu("Off"), Menu("On") };
         internal static string[] StrengthNames => new[] { Menu("Wobbly"), Menu("Comical"), Menu("Absurd"), Menu("Ludicrous") };
@@ -85,16 +86,20 @@ namespace UnsteadyBody
                 ["SpeedOff2x"] = "Off: 2x faster",
                 ["SpeedOff4x"] = "Off: 4x faster",
 
-                ["StrengthName"] = "Launch strength",
+                ["StrengthName"] = "Horsepower",
                 ["StrengthDesc"] = "How far a nail strike sends them.",
-                ["SpeedName"] = "Speed limit",
+                ["SpeedName"] = "Speed Limit",
                 ["SpeedDesc"] = "Same distance, faster. Off may let them pass through walls.",
+                ["BrakeName"] = "Emergency Brake",
+                ["BrakeDesc"] = "Abilities stop a launch. Off: movements combine, and opposites cancel out.",
                 ["PogoName"] = "Pogo launch",
                 ["PogoDesc"] = "Striking downwards sends them skywards.",
                 ["SlamName"] = "Upward slam",
                 ["SlamDesc"] = "Striking upwards in the air drops them like a stone.",
-                ["CarryName"] = "Carry momentum",
+                ["CarryName"] = "Cruise Control",
                 ["CarryDesc"] = "Experimental: an unfinished launch continues into the next room.",
+                ["LogName"] = "Detailed Logging",
+                ["LogDesc"] = "Writes step-by-step details to ModLog.txt. Turn on when reporting a bug.",
                 ["SoundsName"] = "Sounds",
                 ["SoundsDesc"] = "A whoosh on launch, a thud on impact, and anything else it has to say.",
                 ["TrackerName"] = "Tracker bubble",

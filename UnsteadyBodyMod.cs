@@ -10,11 +10,11 @@ namespace UnsteadyBody
     /// Unsteady Body: nail strikes throw the Knight backwards much harder, downward
     /// strikes launch them skywards, and upward strikes in the air slam them back down.
     /// </summary>
-    public class UnsteadyBodyMod : Mod, IGlobalSettings<UnsteadyBodySettings>, ILocalSettings<UnsteadyBodySaveData>, IMenuMod, ITogglableMod
+    public class UnsteadyBodyMod : Mod, IGlobalSettings<UnsteadyBodySettings>, ILocalSettings<UnsteadyBodySaveData>, IMenuMod
     {
         internal static UnsteadyBodyMod Instance;
 
-        /// <summary>Logs only when Detailed logging is on: step-by-step details for bug reports.</summary>
+        /// <summary>Logs only when Detailed Logging is on: step-by-step details for bug reports.</summary>
         internal static void Verbose(string message)
         {
             if (Settings.DetailedLogging) Instance?.Log(message);
@@ -27,7 +27,7 @@ namespace UnsteadyBody
 
         public UnsteadyBodyMod() : base("Unsteady Body") { }
 
-        public override string GetVersion() => "0.1.1.0";
+        public override string GetVersion() => "0.2.0.0";
 
         public override void Initialize()
         {
@@ -53,45 +53,17 @@ namespace UnsteadyBody
             On.CharmDisplay.Start += OnCharmDisplayStart;
             Momentum.Hook();
             Glide.Hook();
+            DashSum.Hook();
+            WingBrake.Hook();
+            CastDrift.Hook();
             JellyBlast.Hook();
 
-            _tracker = new GameObject("Unsteady Body Tracker");
-            UnityEngine.Object.DontDestroyOnLoad(_tracker);
-            _tracker.AddComponent<TrackerBubble>();
-            _tracker.AddComponent<LaunchGuard>();
-            _tracker.AddComponent<CharmFlipper>();
-            _tracker.AddComponent<GeigerCounter>();
-        }
-
-        private GameObject _tracker;
-
-        public void Unload()
-        {
-            ModHooks.LanguageGetHook -= OnLanguageGet;
-            ModHooks.NewGameHook -= OnNewGame;
-
-            On.HeroController.RecoilLeft -= OnRecoilLeft;
-            On.HeroController.RecoilRight -= OnRecoilRight;
-            On.HeroController.RecoilLeftLong -= OnRecoilLeftLong;
-            On.HeroController.RecoilRightLong -= OnRecoilRightLong;
-            On.HeroController.RecoilDown -= OnRecoilDown;
-            On.HeroController.Bounce -= OnBounce;
-            On.HeroController.BounceHigh -= OnBounceHigh;
-            On.HeroController.CanNailCharge -= OnCanNailCharge;
-
-            Launch.RestoreVanilla();
-
-            UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= OnSceneChanged;
-            On.ShopItemStats.Awake -= OnShopItemAwake;
-            On.CharmIconList.GetSprite -= OnGetCharmSprite;
-            On.CharmDisplay.Start -= OnCharmDisplayStart;
-            Momentum.Unhook();
-            Glide.Unhook();
-            JellyBlast.Unhook();
-            CharmIcon.Restore();
-
-            if (_tracker != null) UnityEngine.Object.Destroy(_tracker);
-            _tracker = null;
+            var tracker = new GameObject("Unsteady Body Tracker");
+            UnityEngine.Object.DontDestroyOnLoad(tracker);
+            tracker.AddComponent<TrackerBubble>();
+            tracker.AddComponent<LaunchGuard>();
+            tracker.AddComponent<CharmFlipper>();
+            tracker.AddComponent<GeigerCounter>();
         }
 
         // ---------- Charm name and description ----------
@@ -212,7 +184,9 @@ namespace UnsteadyBody
 
         private static void TraceRecoil(string method, HeroController self, bool wasRecoiling)
         {
-            if (!Settings.DetailedLogging || wasRecoiling || !IsRecoiling(self)) return;
+            if (wasRecoiling || !IsRecoiling(self)) return;
+            BrakeLog.LaunchStarted();
+            if (!Settings.DetailedLogging) return;
             Verbose($"Recoil started by {method}: {(Local.Unsteady ? "Unsteady" : "Steady")} side, " +
                 $"charm 14 worn {PlayerData.instance?.equippedCharm_14}, launch active {Launch.Active}, " +
                 $"steps {self.RECOIL_HOR_STEPS}, speed {self.RECOIL_HOR_VELOCITY}, called from {Callers()}");
@@ -299,7 +273,9 @@ namespace UnsteadyBody
 
         private static void PogoSound(HeroController hero, bool wasBouncing)
         {
-            if (!wasBouncing && hero.cState.bouncing && Launch.Active && Settings.PogoLaunch) LaunchSounds.Launch(hero);
+            if (wasBouncing || !hero.cState.bouncing || !Launch.Active || !Settings.PogoLaunch) return;
+            BrakeLog.LaunchStarted();
+            LaunchSounds.Launch(hero);
         }
 
         // ---------- Upward strike in the air ----------
@@ -364,13 +340,14 @@ namespace UnsteadyBody
 
         public UnsteadyBodySettings OnSaveGlobal() => Settings;
 
-        public bool ToggleButtonInsideMenu => true;
+        // There's no switch for the whole mod, here or in the list of mods: the charm steady
+        // side up already plays as if it weren't installed. Pogo launch, upward slam,
+        // sounds and the tracker bubble are only in the settings file.
+        public bool ToggleButtonInsideMenu => false;
 
         public List<IMenuMod.MenuEntry> GetMenuData(IMenuMod.MenuEntry? toggleButtonEntry)
         {
             var entries = new List<IMenuMod.MenuEntry>();
-            if (toggleButtonEntry.HasValue) entries.Add(toggleButtonEntry.Value);
-
             entries.Add(new IMenuMod.MenuEntry
             {
                 Name = Strings.Menu("StrengthName"),
@@ -391,20 +368,11 @@ namespace UnsteadyBody
 
             entries.Add(new IMenuMod.MenuEntry
             {
-                Name = Strings.Menu("PogoName"),
-                Description = Strings.Menu("PogoDesc"),
+                Name = Strings.Menu("BrakeName"),
+                Description = Strings.Menu("BrakeDesc"),
                 Values = Strings.OffOn,
-                Saver = i => Settings.PogoLaunch = i == 1,
-                Loader = () => Settings.PogoLaunch ? 1 : 0,
-            });
-
-            entries.Add(new IMenuMod.MenuEntry
-            {
-                Name = Strings.Menu("SlamName"),
-                Description = Strings.Menu("SlamDesc"),
-                Values = Strings.OffOn,
-                Saver = i => Settings.UpwardSlam = i == 1,
-                Loader = () => Settings.UpwardSlam ? 1 : 0,
+                Saver = i => Settings.EmergencyBrake = i == 1,
+                Loader = () => Settings.EmergencyBrake ? 1 : 0,
             });
 
             entries.Add(new IMenuMod.MenuEntry
@@ -418,8 +386,8 @@ namespace UnsteadyBody
 
             entries.Add(new IMenuMod.MenuEntry
             {
-                Name = "Detailed logging",
-                Description = "Writes step-by-step details to ModLog.txt. Turn on when reporting a bug.",
+                Name = Strings.Menu("LogName"),
+                Description = Strings.Menu("LogDesc"),
                 Values = Strings.OffOn,
                 Saver = i => Settings.DetailedLogging = i == 1,
                 Loader = () => Settings.DetailedLogging ? 1 : 0,

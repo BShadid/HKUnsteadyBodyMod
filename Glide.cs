@@ -13,8 +13,7 @@ namespace UnsteadyBody
     /// speed carries on and fades away quickly, like air resistance, until it's
     /// back to running speed.
     ///
-    /// The coast ends when they land, touch a wall, dash, take a hit, are
-    /// launched again, or the game takes control (room changes and the like).
+    /// The coast ends when they land, touch a wall, take a hit, are launched again, or the game takes control (room changes and the like).
     /// The controls still work throughout: if the controls would move the Knight faster in
     /// the same direction, the controls win.
     /// </summary>
@@ -37,13 +36,10 @@ namespace UnsteadyBody
 
         internal static void Stop() => _speed = 0f;
 
-        internal static void Hook() => On.HeroController.FixedUpdate += OnFixedUpdate;
+        /// <summary>The coast's speed right now, signed; 0 when not coasting.</summary>
+        internal static float Velocity => _speed * _direction;
 
-        internal static void Unhook()
-        {
-            On.HeroController.FixedUpdate -= OnFixedUpdate;
-            _speed = 0f;
-        }
+        internal static void Hook() => On.HeroController.FixedUpdate += OnFixedUpdate;
 
         private static void OnFixedUpdate(On.HeroController.orig_FixedUpdate orig, HeroController self)
         {
@@ -57,15 +53,31 @@ namespace UnsteadyBody
             {
                 _speed = 0f;
                 AngledLaunch.Stop();
+                DashSum.Stop();
+                CastDrift.Clear();
                 return;
             }
+
+            // A spell or nail art has control: the launch carries on underneath it.
+            CastDrift.AfterStep(self);
 
             // A pogo launch slows smoothly on the way up instead of holding one speed.
             ShapePogo(self);
 
             // An angled launch (Unsteady Body + Heavy Blow) drives them itself while it lasts.
             AngledLaunch.AfterStep(self);
-            if (AngledLaunch.Active) return;
+            if (!AngledLaunch.Active) Coast(self, wasRecoiling, wasDirection);
+
+            // Last, so it adds up everything above: a dash and any launch together.
+            Rigidbody2D body = self.GetComponent<Rigidbody2D>();
+            if (body == null) return;
+            DashSum.AfterStep(self, body);
+            BrakeLog.AfterStep(self, body);
+        }
+
+        private static void Coast(HeroController self, bool wasRecoiling, int wasDirection)
+        {
+            HeroControllerStates s = self.cState;
 
             // A sideways launch just ran out: start coasting if they're in the air.
             if (wasRecoiling && !s.recoilingLeft && !s.recoilingRight && !s.onGround && !s.touchingWall)
@@ -76,7 +88,7 @@ namespace UnsteadyBody
 
             if (_speed <= 0f) return;
 
-            if (s.onGround || s.touchingWall || s.wallSliding || s.dashing || s.backDashing || s.superDashing
+            if (s.onGround || s.touchingWall || s.wallSliding || s.backDashing || s.superDashing
                 || s.recoilingLeft || s.recoilingRight || s.recoiling || s.transitioning || s.hazardRespawning
                 || self.controlReqlinquished)
             {
@@ -90,6 +102,8 @@ namespace UnsteadyBody
                 _speed = 0f;
                 return;
             }
+
+            if (s.dashing) return; // DashSum adds it to the dash
 
             Rigidbody2D body = self.GetComponent<Rigidbody2D>();
             if (body == null) return;
@@ -107,14 +121,21 @@ namespace UnsteadyBody
             typeof(HeroController).GetField("bounceTimer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
         // The game holds the Knight at BOUNCE_VELOCITY for BOUNCE_TIME while bouncing,
-        // and ends the bounce itself on a ceiling, a hit or a dash. This only changes
-        // the speed it holds them at, using its own timer.
+        // and ends the bounce itself on a ceiling or a hit. This only changes the speed
+        // it holds them at, using its own timer. (During a dash, DashSum does it.)
         private static void ShapePogo(HeroController self)
         {
             HeroControllerStates c = self.cState;
             if (!c.bouncing || !UnsteadyBodyMod.Settings.PogoLaunch || BounceTimer == null) return;
-            // Anything else moving them (a double jump, dash, wall cling, hit) wins.
-            if (c.doubleJumping || c.dashing || c.backDashing || c.superDashing || c.wallSliding
+            // A dash carried them into a wall and they caught it: that's the end of the rise.
+            if (c.wallSliding)
+            {
+                c.bouncing = false;
+                BounceTimer.SetValue(self, 0f);
+                return;
+            }
+            // Anything else moving them (a double jump, a hit) wins; DashSum handles dashes.
+            if (c.doubleJumping || c.dashing || c.backDashing || c.superDashing
                 || c.recoiling || c.transitioning || self.controlReqlinquished) return;
             Rigidbody2D body = self.GetComponent<Rigidbody2D>();
             if (body == null) return;

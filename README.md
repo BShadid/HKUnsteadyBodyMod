@@ -24,6 +24,10 @@ While Unsteady Body is equipped:
 - **Striking downwards launches them skywards** instead of the usual small pogo
   bounce. They stop if they hit a ceiling.
 - **Striking upwards in the air drops them like a stone.**
+- **Dashing stops a launch,** and so do Monarch Wings, spells and nail arts.
+  Or turn the **Emergency Brake** off, and the two movements combine: dashing
+  the way they're flying speeds them up, dashing against it slows them down,
+  dives go diagonal and shrieks happen on the way past.
 - **When they fly off screen**, a bubble at the edge shows them live, with an
   arrow pointing to where they are. The farther they go, the smaller it gets.
 
@@ -63,12 +67,25 @@ In the game, go to **Options > Mods > Unsteady Body**.
 
 | Option | What it does |
 |---|---|
-| Launch strength | Wobbly, Comical (default), Absurd or Ludicrous. |
-| Speed limit | On (default), or off at 2x or 4x speed. Same distance in less time. With the limit off they may pass straight through thin walls and platforms. |
-| Pogo launch | Whether downward strikes send them skywards. |
-| Upward slam | Whether upward strikes in the air drop them. |
-| Carry momentum | Experimental, off by default. A launch that's still going when they leave a room continues into the next one. Can skip room triggers such as boss-arena locks. |
-| Detailed logging | Off by default. Writes step-by-step details to `ModLog.txt`; turn it on when reporting a bug. |
+| Horsepower | How far a nail strike sends them: Wobbly, Comical (default), Absurd or Ludicrous. |
+| Speed Limit | On (default), or off at 2x or 4x speed. Same distance in less time. With the limit off they may pass straight through thin walls and platforms. |
+| Emergency Brake | On (default): dashes, Monarch Wings, spells and nail arts stop a launch. Off: the launch keeps going and the two movements combine, direction included. A dash the same way is faster, a dash the opposite way slows them down, and a dive goes diagonal. |
+| Cruise Control | Experimental, off by default. A launch that's still going when they leave a room continues into the next one. Can skip room triggers such as boss-arena locks. |
+| Detailed Logging | Off by default. Writes step-by-step details to `ModLog.txt`; turn it on when reporting a bug. |
+
+There's no on/off switch, because the charm is one: steady side up, the game
+plays as if the mod weren't installed.
+
+Four more settings are in the mod's settings file, all on by default. To change
+one, close the game, open `UnsteadyBodyMod.GlobalSettings.json` in the game's
+save folder and set it to `false`:
+
+| Setting | What it does |
+|---|---|
+| `PogoLaunch` | Downward strikes send them skywards. |
+| `UpwardSlam` | Upward strikes in the air drop them. |
+| `Sounds` | The launch whoosh, the impact thud and any other sounds the mod plays. |
+| `TrackerBubble` | The bubble that shows them when they fly off screen. |
 
 ## Languages
 
@@ -81,7 +98,7 @@ menu stays in English, like the Modding API's own menus.
 
 ## Reporting bugs
 
-Turn on **Detailed logging**, reproduce the problem, then open an issue with
+Turn on **Detailed Logging**, reproduce the problem, then open an issue with
 `ModLog.txt` attached (it's in the game's save folder) and a short video if
 you can.
 
@@ -94,7 +111,9 @@ See [DEVELOPING.md](DEVELOPING.md).
 The base game skips sideways recoil whenever charm 14 is worn; that check is
 all Steady Body does. With the charm worn Unsteady side up, this mod lets the
 recoil through and raises the Knight's own recoil and pogo values (speed and
-duration). Otherwise, the original values are put back.
+duration). Otherwise, the original values are put back. Dashes, spells and nail
+arts normally replace or wipe the Knight's speed; with the Emergency Brake off,
+the mod adds the launch back on top.
 
 ## Credits
 

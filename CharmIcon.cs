@@ -218,12 +218,6 @@ namespace UnsteadyBody
             catch { return null; }
         }
 
-        internal static void Restore()
-        {
-            RestoreItemChanger();
-            RestoreInventory();
-        }
-
         private static void RestoreItemChanger()
         {
             if (_itemChangerCache != null && _itemChangerSprite != null
